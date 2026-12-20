@@ -52,11 +52,12 @@ fun DrawnPicture(
     onSize: (Float, Float) -> Unit,
     onTouch: (DrawnPointer, Float, Float, Float?) -> Unit,
     width: Dp = panel.width.dp,
+    height: Dp = panel.height.dp,
 ) {
     val measurer = rememberTextMeasurer()
     val perPoint = LocalDensity.current.density
     Canvas(
-        Modifier.size(width, panel.height.dp).clipToBounds()
+        Modifier.size(width, height).clipToBounds()
             .onSizeChanged { onSize(it.width / perPoint, it.height / perPoint) }
             .pointerInput(panel.plugin, panel.id) {
                 // in its points; the pen's pressure only from a pen

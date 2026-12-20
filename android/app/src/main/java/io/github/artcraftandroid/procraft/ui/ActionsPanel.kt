@@ -1106,14 +1106,17 @@ fun PluginPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun DrawnPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
     val panel = vm.drawnPanel ?: return
-    Popover(panel.width.dp + 20.dp, 0.dp, modifier, side = ArrowSide.NONE) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 24.dp, end = 24.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(panel.title, color = Pc.PanelTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-            Text(tr("Done"), color = Pc.Accent, fontSize = 17.sp, maxLines = 1, modifier = Modifier.clickable { vm.closePluginPanel() })
+    // its size the window's, not read back from how it was laid out (which shrank it step by step)
+    val window = rememberPluginWindow(panel.plugin, panel.id, panel.width, panel.height)
+    Popover(window.width + 20.dp, 0.dp, modifier.pluginWindowPlace(window), side = ArrowSide.NONE) {
+        PluginWindowTitle(panel.title, window) { vm.closePluginPanel() }
+        Box(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp)) {
+            DrawnPicture(
+                panel, { asset -> vm.drawnPanelImage(panel.plugin, asset) }, vm::sizeDrawnPanel, vm::touchDrawnPanel,
+                width = window.width, height = window.height,
+            )
         }
-        Box(Modifier.padding(10.dp)) {
-            DrawnPicture(panel, { asset -> vm.drawnPanelImage(panel.plugin, asset) }, vm::sizeDrawnPanel, vm::touchDrawnPanel)
-        }
+        PluginWindowGrip(window)
     }
 }
 
@@ -1126,17 +1129,16 @@ fun DrawnPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
 fun WebPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
     val panel = vm.webPanel ?: return
     val host = remember(vm) { webPanelHostOf(vm) }
-    Popover(panel.width.dp + 20.dp, 0.dp, modifier, side = ArrowSide.NONE) {
+    val window = rememberPluginWindow(panel.plugin, panel.id, panel.width, panel.height)
+    Popover(window.width + 20.dp, 0.dp, modifier.pluginWindowPlace(window), side = ArrowSide.NONE) {
         Box {
             // touches on the panel around the page go nowhere else; the page's own reach the WebView
             // (a parent consuming them would take them from it)
             Box(Modifier.matchParentSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } })
             Column {
-                Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 24.dp, end = 24.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(panel.title, color = Pc.PanelTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(tr("Done"), color = Pc.Accent, fontSize = 17.sp, maxLines = 1, modifier = Modifier.clickable { vm.closePluginPanel() })
-                }
-                Box(Modifier.padding(10.dp)) { WebPanelPage(host, panel) }
+                PluginWindowTitle(panel.title, window) { vm.closePluginPanel() }
+                Box(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp)) { WebPanelPage(host, panel, window.width, window.height) }
+                PluginWindowGrip(window)
             }
         }
     }

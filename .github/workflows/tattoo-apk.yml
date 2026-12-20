@@ -1,0 +1,62 @@
+# Builds the tattoo test copy of ProCraft for arm64 tablets and phones (the debug build: it installs beside the
+# regular ProCraft as "io.github.artcraftandroid.procraft.debug", so nothing of the regular app is touched) and puts
+# the APK on the release "tattoo-latest" of this repository, to download on the tablet. Runs on every push to main
+# and by hand (Actions > Tattoo APK > Run workflow).
+name: Tattoo APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tattoo-apk
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.99.0"
+  NDK_VERSION: "29.0.14206865"
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --version "^4" --locked
+      - name: NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleFullDebug -Pprocraft.abis=arm64-v8a
+      - name: Name it
+        run: |
+          apk=$(ls android/app/build/outputs/apk/full/debug/*.apk | head -1)
+          cp "$apk" ProCraft-tattoo-test.apk
+          ls -l ProCraft-tattoo-test.apk
+      - name: Put it on the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tattoo-latest
+          name: ProCraft tattoo test (latest)
+          body: |
+            The newest test build of ProCraft with movable, resizable plugin panels (built from ${{ github.sha }}).
+            Download ProCraft-tattoo-test.apk on the tablet and install it. It installs beside the regular ProCraft.
+          prerelease: true
+          make_latest: false
+          files: ProCraft-tattoo-test.apk
