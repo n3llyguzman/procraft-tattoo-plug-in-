@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -83,7 +84,7 @@ fun Modifier.pluginWindowPlace(window: PluginWindow): Modifier = offset(window.m
 
 /** A plugin window's title bar: its [title] and Done ([onDone]); dragged, it moves the window; double tapped, it resets. */
 @Composable
-fun PluginWindowTitle(title: String, window: PluginWindow, onDone: () -> Unit) {
+fun PluginWindowTitle(title: String, window: PluginWindow, titleColour: Color, doneColour: Color, onDone: () -> Unit) {
     val now by rememberUpdatedState(window)
     Row(
         Modifier.fillMaxWidth().height(52.dp)
@@ -101,19 +102,19 @@ fun PluginWindowTitle(title: String, window: PluginWindow, onDone: () -> Unit) {
         Canvas(Modifier.size(18.dp, 14.dp)) {
             for (i in 0..2) {
                 val y = size.height * (0.2f + i * 0.3f)
-                drawLine(Pc.PanelTitle.copy(alpha = 0.5f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx())
+                drawLine(titleColour.copy(alpha = 0.5f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx())
             }
         }
         Box(Modifier.padding(start = 10.dp).weight(1f)) {
-            Text(title, color = Pc.PanelTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(title, color = titleColour, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Text(tr("Done"), color = Pc.Accent, fontSize = 17.sp, maxLines = 1, modifier = Modifier.clickable { onDone() })
+        Text(tr("Done"), color = doneColour, fontSize = 17.sp, maxLines = 1, modifier = Modifier.clickable { onDone() })
     }
 }
 
 /** A plugin window's lower edge, its grip at the right: dragged, it sizes the window. */
 @Composable
-fun PluginWindowGrip(window: PluginWindow) {
+fun PluginWindowGrip(window: PluginWindow, colour: Color) {
     val now by rememberUpdatedState(window)
     Box(Modifier.fillMaxWidth().height(28.dp)) {
         Canvas(
@@ -125,7 +126,7 @@ fun PluginWindowGrip(window: PluginWindow) {
                     }
                 },
         ) {
-            val c = Pc.PanelTitle.copy(alpha = 0.55f)
+            val c = colour.copy(alpha = 0.55f)
             val w = size.width
             for (i in 1..3) {
                 val d = w * i / 4f

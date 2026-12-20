@@ -1108,15 +1108,15 @@ fun DrawnPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
     val panel = vm.drawnPanel ?: return
     // its size the window's, not read back from how it was laid out (which shrank it step by step)
     val window = rememberPluginWindow(panel.plugin, panel.id, panel.width, panel.height)
-    Popover(window.width + 20.dp, 0.dp, modifier.pluginWindowPlace(window), side = ArrowSide.NONE) {
-        PluginWindowTitle(panel.title, window) { vm.closePluginPanel() }
+    Popover(window.width + 20.dp, 0.dp, Modifier.pluginWindowPlace(window).then(modifier), side = ArrowSide.NONE) {
+        PluginWindowTitle(panel.title, window, Pc.PanelTitle, Pc.Accent) { vm.closePluginPanel() }
         Box(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp)) {
             DrawnPicture(
                 panel, { asset -> vm.drawnPanelImage(panel.plugin, asset) }, vm::sizeDrawnPanel, vm::touchDrawnPanel,
                 width = window.width, height = window.height,
             )
         }
-        PluginWindowGrip(window)
+        PluginWindowGrip(window, Pc.PanelTitle)
     }
 }
 
@@ -1130,15 +1130,15 @@ fun WebPanelView(vm: CanvasViewModel, modifier: Modifier = Modifier) {
     val panel = vm.webPanel ?: return
     val host = remember(vm) { webPanelHostOf(vm) }
     val window = rememberPluginWindow(panel.plugin, panel.id, panel.width, panel.height)
-    Popover(window.width + 20.dp, 0.dp, modifier.pluginWindowPlace(window), side = ArrowSide.NONE) {
+    Popover(window.width + 20.dp, 0.dp, Modifier.pluginWindowPlace(window).then(modifier), side = ArrowSide.NONE) {
         Box {
             // touches on the panel around the page go nowhere else; the page's own reach the WebView
             // (a parent consuming them would take them from it)
             Box(Modifier.matchParentSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } })
             Column {
-                PluginWindowTitle(panel.title, window) { vm.closePluginPanel() }
+                PluginWindowTitle(panel.title, window, Pc.PanelTitle, Pc.Accent) { vm.closePluginPanel() }
                 Box(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp)) { WebPanelPage(host, panel, window.width, window.height) }
-                PluginWindowGrip(window)
+                PluginWindowGrip(window, Pc.PanelTitle)
             }
         }
     }

@@ -54,6 +54,7 @@ val sharedFromApp = listOf(
     "io/github/artcraftandroid/procraft/ui/PluginBadges.kt",
     // the picture of a panel a plugin draws itself, and where a ring panel's colours and brushes sit
     "io/github/artcraftandroid/procraft/ui/DrawnPanel.kt",
+    "io/github/artcraftandroid/procraft/ui/PluginWindow.kt",
     "io/github/artcraftandroid/procraft/ui/PluginRingPlaces.kt",
     // the WebView of a panel of a plugin's own page
     "io/github/artcraftandroid/procraft/ui/WebPanel.kt",

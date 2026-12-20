@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import io.github.artcraftandroid.procraft.ui.pluginWindowPlace
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -671,23 +673,36 @@ fun PluginRingPanel(vm: PocketViewModel, panel: PluginPanel) {
 }
 
 /**
- * A panel a plugin draws itself, as a sheet: its title, its picture (as wide as the sheet allows, the plugin told the
- * size it is laid out at), its touches told to the plugin, and Done; dragged away, it closes.
+ * A panel a plugin draws itself, as a window floating over the canvas (not a sheet, so the rest of the screen still
+ * takes the pen and touches): its title bar dragged moves it (a double tap puts it back), the grip at its lower right
+ * sizes it, and it first shows as wide as the phone allows, the plugin told the size it is laid out at and drawing to
+ * fit (a plugin may lay its panel out standing when the window is taller than wide). Done closes it.
  */
 @Composable
 fun DrawnPanelSheet(vm: PocketViewModel, panel: io.github.artcraftandroid.procraft.core.DrawnPanel) {
     val c = LocalPocketColors.current
-    PocketSheet(Detent.Half, {}, { vm.plugins.closePanel() }, detents = listOf(Detent.Half, Detent.Full)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            if (panel.title.isNotEmpty()) Text(panel.title, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = c.title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.TopCenter) {
-                val room = maxWidth.value
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val room = (maxWidth - 16.dp).value.coerceAtLeast(120f)
+        val wide = minOf(panel.width, room)
+        val window = io.github.artcraftandroid.procraft.ui.rememberPluginWindow(
+            "pocket:" + panel.plugin, panel.id, wide, panel.height * (wide / panel.width.coerceAtLeast(1f)),
+        )
+        Column(
+            Modifier.offset(8.dp, 64.dp).then(Modifier.pluginWindowPlace(window))
+                .width(window.width + 16.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(c.popup)
+                // touches on the window go no further; the canvas round it still takes its own
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
+                .semantics { contentDescription = panel.title },
+        ) {
+            io.github.artcraftandroid.procraft.ui.PluginWindowTitle(panel.title.ifEmpty { tr("Panel") }, window, c.title, c.accent) { vm.plugins.closePanel() }
+            Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
                 io.github.artcraftandroid.procraft.ui.DrawnPicture(
                     panel, { asset -> vm.plugins.drawnImage(panel.plugin, asset) }, vm.plugins::sizeDrawn, vm.plugins::touchDrawn,
-                    width = pluginPanelWidth(panel.width, room).dp,
+                    width = window.width, height = window.height,
                 )
             }
-            GroupRow(tr("Done"), onClick = { vm.plugins.closePanel() }) {}
+            io.github.artcraftandroid.procraft.ui.PluginWindowGrip(window, c.title)
         }
     }
 }
